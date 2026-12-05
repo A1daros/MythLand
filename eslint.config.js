@@ -10,7 +10,7 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 // (see CLAUDE.md → Project structure). Each layer gets the full list of its
 // restrictions, because a later `no-restricted-imports` replaces an earlier one.
 const crossFolderRelative = {
-  regex: '^(\\.\\./)+(app|modules|features|shared|styles|hooks|context|constants|test)(/|$)',
+  regex: '^(\\.\\./)+(app|modules|features|shared|styles|hooks|context|constants|test|mocks)(/|$)',
   message: 'Import across top-level folders with "@/…", not a relative path.',
 }
 const deepFeatureImport = {

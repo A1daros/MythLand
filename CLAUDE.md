@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-MythLand is an online store for 3D-printed figurines of ancient gods and heroes. It also has a built-in guide to their lore and mythology. Right now it is an early Vite + React 19 + TypeScript single-page app scaffold. Routing is set up with placeholder pages; there is no state management or backend yet.
+MythLand is an online store for 3D-printed figurines of ancient gods and heroes. It also has a built-in guide to their lore and mythology. Right now it is an early Vite + React 19 + TypeScript single-page app scaffold. Routing, the API layer (TanStack Query + Zod) and MSW mocks are set up; pages are placeholders, and the catalog page lists mocked figurines. There is no backend or client state (cart) yet.
 
 ### Planned architecture
 
@@ -32,7 +32,7 @@ When you create or change functionality, write tests for it where they make sens
 - Test files are named `*.test.ts` / `*.test.tsx` and live next to the code they test (`Carousel/Carousel.test.tsx`).
 - Vitest globals are off: import `describe`, `it`, `expect`, `vi` from `vitest` explicitly.
 - `src/test/setup.ts` runs before every test file: it registers jest-dom matchers and cleans up the DOM after each test. Shared test helpers go in `src/test/`.
-- To test pages and navigation, use `renderRoute(path)` from `@/test/renderRoute`: it renders the real route table in a memory router and returns `user` (userEvent) and `router`. Pages load lazily, so query them with `findBy…`. Pass custom routes as the second argument to test layouts or error boundaries.
+- To test pages and navigation, use `renderRoute(path)` from `@/test/renderRoute`: it renders the real route table in a memory router and returns `user` (userEvent) and `router`. Pages load lazily, so query them with `findBy…` (the async timeout is raised to 3 s in `setup.ts`, because the first lazy import is slow under a full parallel run; do not add per-test timeouts). Pass custom routes as the second argument to test layouts or error boundaries.
 - Test behavior, not implementation: query by role and accessible name (`getByRole`), simulate input with `userEvent`, avoid checking class names or internal state.
 - Mocks are restored after each test (`restoreMocks`). API calls will be mocked with MSW, not by mocking `fetch` (see Tech stack).
 - Make sure a new test fails when the behavior it checks is broken, not only that it passes.
@@ -121,6 +121,7 @@ src/
   context/                # app-wide React contexts (create only when needed)
   constants/              # app-wide constants (create only when needed)
   styles/                 # _tokens.scss, _mixins.scss, global.scss
+  mocks/                  # MSW: handlers.ts, data/, browser.ts (dev), server.ts (tests)
   test/                   # setup.ts, renderRoute.tsx and other test helpers
   assets/
   main.tsx
@@ -158,14 +159,17 @@ The store and the lore guide link to each other. A figurine page shows a short "
 - Errors: the root route has an `ErrorBoundary` for layout errors, and a pathless child route wraps all pages with a second `ErrorBoundary`, so a failing page shows `RouteError` inside the layout (header and nav stay).
 - Loading: the router loads lazy pages itself, so there is no `Suspense`. The root `HydrateFallback` shows `Loader` while the first page loads, and `RootLayout` shows `Loader` during navigations (`useNavigation().state === 'loading'`).
 - Use `Link` / `NavLink` from `react-router` for internal links, never a plain `<a href>`, so navigation stays client-side and respects `basename`.
-- Server state: TanStack Query.
+- Server state: TanStack Query. `src/app/queryClient.ts` sets the defaults: data stays fresh for 60 s, and failed queries are retried up to 2 times, except client errors (`ApiError` with status 4xx). Each feature exposes hooks (`useFigurines`) and a query key factory (`catalogKeys`); components never call `fetch` or the API functions directly.
 - Client state (cart): Zustand, persisted to `localStorage`. The cart stores only item identifiers (figurine and variant) and quantities, never prices. Prices and availability always come fresh from the API, because they can change (discounts, variants).
-- API: a thin `fetch` wrapper in `shared/api/`. The base URL comes from `import.meta.env.VITE_API_URL`.
-- Until the backend exists, mock the API with MSW. Reuse the same handlers in tests. In dev, MSW starts only when `VITE_API_MOCKS=true`, and it is never included in the production bundle.
+- API: `apiRequest(path, schema, init?)` in `shared/api/` wraps `fetch`: it prefixes `VITE_API_URL` (`apiUrl(path)`), throws `ApiError` (with `status`) for non-2xx responses and parses the JSON with the Zod schema. A feature's `api.ts` calls it with the feature's schema (`apiRequest('/figurines', figurineListSchema)`).
+- Mocks: until the backend exists, the API is mocked with MSW (v3) in `src/mocks/`. Handlers build URLs with `apiUrl()`, and mock data is typed with the feature's types, so mocks follow schema changes.
+  - Dev: `main.tsx` starts the browser worker only when `import.meta.env.DEV` and `VITE_API_MOCKS=true`, so MSW is dropped from production builds. The `msw/vite` plugin (`worker-only`, dev server only) serves `mockServiceWorker.js`; it is not committed and not deployed.
+  - Tests: `src/test/setup.ts` runs the same handlers with `msw/node` and fails on any request without a handler (`onUnhandledFrame: 'error'`). Override a handler in one test with `server.use(...)`; handlers reset after each test.
+  - When you add an endpoint, add its handler and mock data together with the feature's `api.ts`.
 - Validation: Zod. Use it at every boundary where data enters the app:
   - API responses: each feature defines Zod schemas in `features/<domain>/schemas.ts`, and the API layer parses responses with them, so a backend change fails loudly instead of breaking the UI silently.
   - Form input (checkout, later sign-up/login).
-  - Environment config: `shared/config/` parses `import.meta.env` with a schema at startup.
+  - Environment config: `shared/config/env.ts` parses `import.meta.env` with a schema when the app starts and throws a readable error listing invalid variables. Read variables only through `env` from `@/shared/config`, never `import.meta.env.VITE_*` directly. Tests get `VITE_API_URL` from `test.env` in `vite.config.ts`.
   - Derive TypeScript types from schemas with `z.infer<typeof schema>` instead of writing them twice.
 - Forms: React Hook Form with `@hookform/resolvers` (`zodResolver`), so the Zod schema is the single source of the form's validation rules and its value types.
 - API types: once the backend publishes an OpenAPI spec, generate Zod schemas (and the types inferred from them) from it instead of writing them by hand.
@@ -196,7 +200,7 @@ In place:
   - `csstools/value-no-unknown-custom-properties` (`stylelint-value-no-unknown-custom-properties`): every `var(--…)` must be declared in `src/styles/_tokens.scss`, so a typo fails the lint. The plugin reads that file as plain CSS.
 - Path alias `@/` → `src/`, set in both `tsconfig.app.json` (`paths`) and `vite.config.ts` (`resolve.alias`); keep them in sync. Use `@/...` for imports across top-level folders; use relative imports only inside one module or feature.
 - Node version pinned in `.nvmrc` (24) and `engines` in `package.json`. Both GitHub workflows read `.nvmrc`; Docker must use the same version.
-- `.env.example` is committed and lists every variable (`VITE_API_URL=`). Real `.env*` files are git-ignored. Add every new variable to `.env.example`.
+- `.env.example` is committed and lists every variable (`VITE_API_URL`, `VITE_API_MOCKS`). For local dev, copy it to `.env.local`. Real `.env*` files are git-ignored. Add every new variable to `.env.example` and to the schema in `shared/config/env.ts`. The GitHub Pages build reads `VITE_API_URL` from the repository variable `vars.VITE_API_URL` (with a localhost fallback until the backend is deployed).
 - `.gitattributes` forces LF line endings on every OS, so Prettier checks pass on Windows too.
 - One-way dependency rule (`app` → `modules` → `features` → `shared`) is enforced by ESLint's built-in `no-restricted-imports`, configured per layer in `eslint.config.js`. It rejects:
   - imports from a higher layer (`shared` → `features`/`modules`/`app`, `features` → `modules`/`app`, `modules` → `app`);
