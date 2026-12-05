@@ -6,6 +6,27 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 MythLand is an online store for 3D-printed figurines of ancient gods and heroes. It also has a built-in guide to their lore and mythology. Right now it is an early Vite + React 19 + TypeScript single-page app scaffold. There is no routing, state management, backend, or test framework yet.
 
+### Planned architecture
+
+- This repository holds only the frontend (SPA).
+- The backend API is a Node.js server that will live in a separate repository (not created yet). The frontend talks to it over HTTP.
+- The infrastructure (frontend, backend and related services) will run in Docker.
+- Do not put server-side code in this repo. Keep the API base URL configurable rather than hard-coded.
+- Main traffic will come from social media, not Google search, so SPA SEO limits are acceptable. Link previews still matter: social crawlers do not run JavaScript. The backend will serve `index.html` with per-page Open Graph meta tags (`og:title`, `og:image`, `og:description`). The frontend's part is stable, slug-based URLs for every figurine and character.
+- Lore content (pantheons, gods, heroes) comes from the backend (PostgreSQL), not from files in this repo.
+
+## Git workflow
+
+- When the user asks you to do a task, first create a new branch for it from the current `main` and do the work there. Name the branch after the task in short kebab-case (for example `product-catalog-page`). Do not add type prefixes such as `feat/` or `fix/` to branch names.
+- Follow-up requests that belong to the same task stay on that task's branch. If the working tree has uncommitted changes from another task when a new task starts, ask the user what to do with them before switching branches.
+- Never run `git commit` or `git push` on your own. Leave changes uncommitted in the working tree and tell the user what changed. The user commits and pushes. Commit or push only when the user explicitly asks in the current request. An earlier approval does not carry over.
+- Commit message rules live in `.claude/commands/commit-msg.md` (the `/commit-msg` command). Follow them for every commit message, including when the user asks for a commit without running the command.
+- Pull request title and description rules live in `.claude/commands/pr-summary.md` (the `/pr-summary` command). Follow them whenever you write a PR description. Create or update a PR only when the user explicitly asks.
+
+## Tests
+
+When you create or change functionality, write tests for it where they make sense: logic, data handling, and component behavior. Static markup does not need them. There is no test runner yet. The first time tests are needed, set up Vitest (it fits the Vite setup), add a `test` script, and add it to CI. See Tooling for the full test stack.
+
 ## Commands
 
 - `npm run dev`: start the Vite dev server with HMR
@@ -19,6 +40,7 @@ No test runner is configured. If you add one, add a `test` script and update thi
 
 - `.github/workflows/ci.yml`: runs `npm ci`, `lint` and `build` on pushes to `main` and on pull requests.
 - `.github/workflows/deploy.yml`: on every push to `main` (or a manual run), builds with `--base=/<repo-name>/` and deploys `dist/` to GitHub Pages. The base path is set only in CI, so `vite.config.ts` has no `base`. Local dev serves from `/`.
+- GitHub Pages is a temporary host. It has no server-side routing, so once routing is added, deep links need a `404.html` copy of `index.html`, and the router needs `basename` set from `import.meta.env.BASE_URL`. In the planned Docker setup, the server handles the SPA fallback.
 
 ## Architecture & conventions
 
@@ -33,7 +55,142 @@ No test runner is configured. If you add one, add a `test` script and update thi
 - Components are named exports written as arrow functions (`export const App = () => ...`), not default exports.
 - Static assets that are served as-is go in `public/` (referenced as `/file`). Imported assets go in `src/assets/`.
 
+## Project structure
+
+```
+src/
+  app/                    # App, router, providers
+  modules/                # one folder per page / route
+    home/
+      HomePage.tsx
+      HomePage.module.scss
+      index.ts
+      components/         # components used only by this module
+        Carousel/
+          Carousel.tsx
+          Carousel.module.scss
+          index.ts
+      hooks/              # hooks used only by this module (when needed)
+    catalog/
+    figurine/
+    lore/
+    pantheon/
+    character/
+    cart/
+    checkout/
+    not-found/
+  features/               # business logic by domain: catalog, lore, cart, checkout
+                          #   (components/, hooks/, api.ts, schemas.ts, store.ts, index.ts)
+  shared/                 # domain-agnostic code
+    ui/                   #   Button, Card, Price, Image, Loader, Modal…
+    api/                  #   HTTP client (fetch wrapper)
+    lib/                  #   utilities (formatPrice, …)
+    config/               #   env and app config
+  hooks/                  # app-wide hooks (create only when needed)
+  context/                # app-wide React contexts (create only when needed)
+  constants/              # app-wide constants (create only when needed)
+  styles/                 # _tokens.scss, _mixins.scss, global.scss
+  assets/
+  main.tsx
+```
+
+- One module = one page = one route. Do not put several pages in one module.
+- Each module folder holds its page component (`HomePage.tsx`) with its styles next to it. A component used only by that module goes in the module's `components/` folder, one folder per component, with its markup and `.module.scss` side by side.
+- Every module folder has an `index.ts` that exports its page component; the router imports pages only through it.
+- Every component folder has an `index.ts` that re-exports the component (`export { Carousel } from './Carousel';`), so imports read `import { Carousel } from './components/Carousel';`.
+- Module folder names are lowercase; multi-word names use kebab-case (`not-found`). Component folders and files use PascalCase (`Carousel/Carousel.tsx`).
+- Hooks and utilities used by only one module live in that module (`modules/<name>/hooks/`, `modules/<name>/utils/`). When a hook is needed by two or more modules, move it to `src/hooks/` (or to the matching `features/<domain>/hooks/` if it is domain logic).
+- A component needed by two or more modules moves to `shared/ui/` (if domain-agnostic) or to the matching `features/<domain>/components/`.
+- Dependencies go one way: `app` → `modules` → `features` → `shared`. Never import upward. A feature imports another feature only through that feature's public `index.ts`.
+- Do not create `hooks/`, `context/` or `constants/` (or any other folder) ahead of time; add it when the first file needs it.
+
+## Routes
+
+| Path | Module | Page |
+|---|---|---|
+| `/` | `home` | Home |
+| `/figurines` | `catalog` | Catalog (filters: pantheon, type, size) |
+| `/figurines/:slug` | `figurine` | Figurine |
+| `/lore` | `lore` | Lore guide: list of pantheons |
+| `/lore/:pantheon` | `pantheon` | Gods and heroes of a pantheon |
+| `/lore/:pantheon/:slug` | `character` | Character: story and myths |
+| `/cart` | `cart` | Cart |
+| `/checkout` | `checkout` | Checkout |
+| `*` | `not-found` | 404 |
+
+The store and the lore guide link to each other. A figurine page shows a short "Who is this?" block linking to the character's lore page. A character page shows "Figurines of this character". This cross-linking is a core product feature.
+
+## Tech stack
+
+- Routing: React Router v7. Pages load lazily through the route's `lazy` property, which returns the named export, so pages keep the no-default-export rule: `lazy: async () => ({ Component: (await import('@/modules/home')).HomePage })`.
+- Server state: TanStack Query.
+- Client state (cart): Zustand, persisted to `localStorage`. The cart stores only item identifiers (figurine and variant) and quantities, never prices. Prices and availability always come fresh from the API, because they can change (discounts, variants).
+- API: a thin `fetch` wrapper in `shared/api/`. The base URL comes from `import.meta.env.VITE_API_URL`.
+- Until the backend exists, mock the API with MSW. Reuse the same handlers in tests. In dev, MSW starts only when `VITE_API_MOCKS=true`, and it is never included in the production bundle.
+- Validation: Zod. Use it at every boundary where data enters the app:
+  - API responses: each feature defines Zod schemas in `features/<domain>/schemas.ts`, and the API layer parses responses with them, so a backend change fails loudly instead of breaking the UI silently.
+  - Form input (checkout, later sign-up/login).
+  - Environment config: `shared/config/` parses `import.meta.env` with a schema at startup.
+  - Derive TypeScript types from schemas with `z.infer<typeof schema>` instead of writing them twice.
+- Forms: React Hook Form with `@hookform/resolvers` (`zodResolver`), so the Zod schema is the single source of the form's validation rules and its value types.
+- API types: once the backend publishes an OpenAPI spec, generate Zod schemas (and the types inferred from them) from it instead of writing them by hand.
+- Images: the site is photo-heavy. Use a shared `Image` component with WebP/AVIF, `srcset` and lazy loading.
+
+## Product scope
+
+- Language: Ukrainian only (Ukrainian market). Do not add i18n now. If more languages are needed later, the plan is i18next with language prefixes in URLs (`/en/...`) and translations managed in Phrase.
+- Accounts: not now. Planned for later: registration, personal account, order history, and possibly a bonus/loyalty system. Checkout works without an account for now. Do not build account features until asked.
+- Themes (dark/light, per-pantheon accents): not now; see Styles.
+- Delivery: Nova Poshta only. Checkout has city and branch (warehouse) pickers with autocomplete. Requests go through our backend, never straight from the browser to the Nova Poshta API.
+- Payment: the provider is not chosen yet. Keep the payment step in checkout isolated behind its own component and API call, so any provider can be plugged in later.
+- Prices: UAH only, formatted with `Intl.NumberFormat('uk-UA', { style: 'currency', currency: 'UAH' })` in one shared helper. Discounts exist: the API returns the current price and, when discounted, the old price. The frontend only displays them; it never calculates prices or discounts.
+- Product variants (size, painted or not, material, …) are planned. Details are not defined yet, so do not hard-code a figurine as having a single price or a single option; leave room for variants in data shapes and UI.
+- Admin panel: a separate application, not part of this repo. Analytics dashboards live there. This storefront only collects the data (for example UTM tags from social-media links) and sends it to the backend.
+- Design: there is no Figma mockup yet. Until there is one, tokens in `_tokens.scss` hold neutral placeholder values that will be replaced.
+
+## Tooling (planned, part of the base setup)
+
+- Prettier for formatting, with `eslint-config-prettier` so ESLint does not fight it. CI runs a `format:check` step.
+- Stylelint for `.scss` files (`stylelint-config-standard-scss`), with a `lint:styles` script that runs in CI and in lint-staged. It enforces the style rules automatically:
+  - `stylelint-value-no-unknown-custom-properties` (reading `src/styles/_tokens.scss`): a typo in `var(--…)` fails the lint.
+  - `stylelint-declaration-strict-value`: colors, font families, font sizes, spacing, radii, shadows and z-index must use `var(--…)` (no magic values).
+  - `unit-disallowed-list: ['rem', 'em']`: `px` only.
+  - `at-rule-disallowed-list: ['import']`: `@use` / `@forward` only.
+  - `selector-class-pattern`: camelCase class names.
+- Path alias `@/` → `src/` (in both `tsconfig.app.json` and `vite.config.ts`). Use `@/...` for imports across top-level folders; use relative imports only inside one module or feature.
+- Enforce the one-way dependency rule (`app` → `modules` → `features` → `shared`) with ESLint (`import/no-restricted-paths` or `eslint-plugin-boundaries`), so CI rejects upward imports.
+- Pin the Node version in `.nvmrc` and `engines` in `package.json`. Local, CI and Docker use the same version.
+- `.env.example` is committed and lists every variable (`VITE_API_URL=`). Real `.env*` files are git-ignored.
+- Tests: Vitest + Testing Library + jsdom, with the same MSW handlers as in dev. Add Playwright end-to-end tests later, once checkout exists.
+- Pre-commit hook: husky + lint-staged run ESLint, Stylelint and Prettier on staged files.
+- Errors and loading: an error boundary at the app level and per route, and `Suspense` with the shared `Loader` around lazy pages.
+
+## Accessibility and semantics
+
+- Use semantic HTML: `button` for actions, `a` (router `Link`) for navigation, landmarks (`header`, `nav`, `main`, `footer`), one `h1` per page and a logical heading order, `ul`/`ol` for lists, `form`/`label` for forms. Never put click handlers on `div`/`span` instead of a button or link.
+- Every image has `alt`. Figurine and character photos get a meaningful description; purely decorative images get `alt=""`.
+- Everything works from the keyboard, with a visible focus state. Do not remove focus outlines without a replacement.
+- Form fields have labels, and validation errors are linked to their field (`aria-describedby`, `aria-invalid`).
+- `index.html` has `lang="uk"`.
+- Component tests query by role and accessible name (`getByRole('button', { name: … })`) where possible; this also checks the semantics.
+
+## Styles
+
+- Use SCSS Modules (the `sass-embedded` package; Vite handles `.module.scss` natively). Do not add a React UI kit or design-system library for now.
+- Each component's styles live in a `Component.module.scss` file next to `Component.tsx`. Class names are camelCase (`styles.productCard`). Use `clsx` to combine conditional classes.
+- Global styles live in `src/styles/`:
+  - `_tokens.scss`: design tokens as CSS custom properties on `:root` (colors, font families and sizes, spacing, radii, shadows, z-index).
+  - `_mixins.scss`: shared mixins such as mobile-first breakpoints. Breakpoint values are SCSS variables here, not CSS custom properties, because `var()` does not work inside media queries. This is the only exception to the tokens-as-CSS-variables rule.
+  - `global.scss`: CSS reset and base typography. `src/main.tsx` imports it; it is the only global stylesheet.
+- Load Sass files only with `@use` / `@forward`. Never use `@import`; it is deprecated.
+- No magic values. Colors, spacing, font sizes, fonts, radii and shadows come only from the tokens (`var(--color-accent)`). If a new value is needed, add it to `_tokens.scss` first, then use it. Stylelint checks this (see Tooling).
+- Tokens are CSS custom properties, not SCSS variables, so themes can be added later without touching components. Breakpoints are the only SCSS variables (see `_mixins.scss`).
+- Units: use `px` only. Do not use `rem` or `em`.
+- No themes for now (no dark/light switching, no per-pantheon accents). Tokens stay CSS custom properties so theming can be added later without rewriting components.
+- Fonts are self-hosted via `@fontsource` packages, not loaded from Google Fonts or other CDNs. Use a single font for now; the user will choose it and add more later.
+- For complex interactive components (modals, dropdowns, carousels, tooltips), you may use headless, unstyled libraries such as Radix UI or React Aria, and style them with SCSS Modules.
+
 ## Known gaps in the scaffold
 
-- `src/main.tsx` imports `./index.css`, but that file does not exist yet, so `vite build` and the dev server will fail until it is created.
+- There are no global styles yet: `src/main.tsx` does not import any stylesheet. `src/styles/global.scss` will be added in the base setup.
 - `index.html` references `/favicon.svg`, but `public/` is empty.
