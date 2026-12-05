@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-MythLand is an online store for 3D-printed figurines of ancient gods and heroes. It also has a built-in guide to their lore and mythology. Right now it is an early Vite + React 19 + TypeScript single-page app scaffold. There is no routing, state management or backend yet.
+MythLand is an online store for 3D-printed figurines of ancient gods and heroes. It also has a built-in guide to their lore and mythology. Right now it is an early Vite + React 19 + TypeScript single-page app scaffold. Routing is set up with placeholder pages; there is no state management or backend yet.
 
 ### Planned architecture
 
@@ -31,7 +31,8 @@ When you create or change functionality, write tests for it where they make sens
 - Stack: Vitest (configured in the `test` block of `vite.config.ts`, so tests share the app's aliases and plugins) + jsdom + Testing Library (`@testing-library/react`, `@testing-library/user-event`) + jest-dom matchers.
 - Test files are named `*.test.ts` / `*.test.tsx` and live next to the code they test (`Carousel/Carousel.test.tsx`).
 - Vitest globals are off: import `describe`, `it`, `expect`, `vi` from `vitest` explicitly.
-- `src/test/setup.ts` runs before every test file: it registers jest-dom matchers and cleans up the DOM after each test. Shared test helpers (for example a render wrapper with providers) go in `src/test/`.
+- `src/test/setup.ts` runs before every test file: it registers jest-dom matchers and cleans up the DOM after each test. Shared test helpers go in `src/test/`.
+- To test pages and navigation, use `renderRoute(path)` from `@/test/renderRoute`: it renders the real route table in a memory router and returns `user` (userEvent) and `router`. Pages load lazily, so query them with `findBy…`. Pass custom routes as the second argument to test layouts or error boundaries.
 - Test behavior, not implementation: query by role and accessible name (`getByRole`), simulate input with `userEvent`, avoid checking class names or internal state.
 - Mocks are restored after each test (`restoreMocks`). API calls will be mocked with MSW, not by mocking `fetch` (see Tech stack).
 - Make sure a new test fails when the behavior it checks is broken, not only that it passes.
@@ -48,13 +49,13 @@ When you create or change functionality, write tests for it where they make sens
 - `npm run test:watch`: run tests in watch mode
 - `npm run preview`: serve the production build locally
 
-Before handing work back, run every check script: `format:check`, `lint`, `lint:styles`, `test`, `build`; CI runs the same steps. Fix what fails, and in your summary say which checks you ran and whether they passed. `/pr-summary` runs them again on the committed branch to fill the PR checklist.
+Before handing work back, run every check script: `format:check`, `lint`, `lint:styles`, `test`, `build`; CI runs the same steps. Fix what fails, and in your summary say which checks you ran and whether they passed. `/pr-summary` does not run the checks again: it fills the PR checklist from these results.
 
 ## CI/CD (GitHub Actions)
 
 - `.github/workflows/ci.yml`: runs `npm ci`, `format:check`, `lint`, `lint:styles`, `test` and `build` on pushes to `main` and on pull requests.
 - `.github/workflows/deploy.yml`: on every push to `main` (or a manual run), builds with `--base=/<repo-name>/` and deploys `dist/` to GitHub Pages. The base path is set only in CI, so `vite.config.ts` has no `base`. Local dev serves from `/`.
-- GitHub Pages is a temporary host. It has no server-side routing, so once routing is added, deep links need a `404.html` copy of `index.html`, and the router needs `basename` set from `import.meta.env.BASE_URL`. In the planned Docker setup, the server handles the SPA fallback.
+- GitHub Pages is a temporary host with no server-side routing. `deploy.yml` copies `index.html` to `404.html`, so deep links (`/figurines/zeus`) still load the app, and the router's `basename` comes from `import.meta.env.BASE_URL`. In the planned Docker setup, the server handles the SPA fallback.
 - `.github/workflows/release-please.yml`: on every push to `main`, runs release-please (see Releases).
 
 ## Releases
@@ -77,13 +78,19 @@ Before handing work back, run every check script: `format:check`, `lint`, `lint:
   - `allowImportingTsExtensions`: imports may include `.ts`/`.tsx` extensions.
 - ESLint applies `react-hooks` and `react-refresh` (Vite preset). Files that export components should export only components, or HMR breaks.
 - Components are named exports written as arrow functions (`export const App = () => ...`), not default exports.
+- Comments: do not write comments that repeat what the code, a name or a type already says (`// Reset`, `// Colors`, `// Placeholder page`, a JSDoc that restates the prop name). Write a comment only when it explains something the code cannot: a non-obvious reason, a constraint or a workaround (for example, why breakpoints are SCSS variables). Keep such comments short.
 - Static assets that are served as-is go in `public/` (referenced as `/file`). Imported assets go in `src/assets/`.
 
 ## Project structure
 
 ```
 src/
-  app/                    # App, router, providers
+  app/                    # app shell
+    App.tsx               #   creates the browser router
+    routes.ts             #   route table (lazy pages, error boundaries)
+    RootLayout/           #   header + nav, <main> with the page, footer
+    RouteError/           #   error boundary UI
+    index.ts
   modules/                # one folder per page / route
     home/
       HomePage.tsx
@@ -114,6 +121,7 @@ src/
   context/                # app-wide React contexts (create only when needed)
   constants/              # app-wide constants (create only when needed)
   styles/                 # _tokens.scss, _mixins.scss, global.scss
+  test/                   # setup.ts, renderRoute.tsx and other test helpers
   assets/
   main.tsx
 ```
@@ -146,7 +154,10 @@ The store and the lore guide link to each other. A figurine page shows a short "
 
 ## Tech stack
 
-- Routing: React Router v7. Pages load lazily through the route's `lazy` property, which returns the named export, so pages keep the no-default-export rule: `lazy: async () => ({ Component: (await import('@/modules/home')).HomePage })`.
+- Routing: React Router v8 in data mode (`createBrowserRouter` + `RouterProvider`, imported from `react-router`). The route table is `src/app/routes.ts`. Pages load lazily through the route's `lazy` property, which returns the named export, so pages keep the no-default-export rule: `lazy: async () => ({ Component: (await import('@/modules/home')).HomePage })`.
+- Errors: the root route has an `ErrorBoundary` for layout errors, and a pathless child route wraps all pages with a second `ErrorBoundary`, so a failing page shows `RouteError` inside the layout (header and nav stay).
+- Loading: the router loads lazy pages itself, so there is no `Suspense`. The root `HydrateFallback` shows `Loader` while the first page loads, and `RootLayout` shows `Loader` during navigations (`useNavigation().state === 'loading'`).
+- Use `Link` / `NavLink` from `react-router` for internal links, never a plain `<a href>`, so navigation stays client-side and respects `basename`.
 - Server state: TanStack Query.
 - Client state (cart): Zustand, persisted to `localStorage`. The cart stores only item identifiers (figurine and variant) and quantities, never prices. Prices and availability always come fresh from the API, because they can change (discounts, variants).
 - API: a thin `fetch` wrapper in `shared/api/`. The base URL comes from `import.meta.env.VITE_API_URL`.
@@ -187,13 +198,16 @@ In place:
 - Node version pinned in `.nvmrc` (24) and `engines` in `package.json`. Both GitHub workflows read `.nvmrc`; Docker must use the same version.
 - `.env.example` is committed and lists every variable (`VITE_API_URL=`). Real `.env*` files are git-ignored. Add every new variable to `.env.example`.
 - `.gitattributes` forces LF line endings on every OS, so Prettier checks pass on Windows too.
+- One-way dependency rule (`app` → `modules` → `features` → `shared`) is enforced by ESLint's built-in `no-restricted-imports`, configured per layer in `eslint.config.js`. It rejects:
+  - imports from a higher layer (`shared` → `features`/`modules`/`app`, `features` → `modules`/`app`, `modules` → `app`);
+  - imports from another module (`modules/home` → `@/modules/catalog`);
+  - deep imports into a feature (`@/features/cart/store` instead of `@/features/cart`);
+  - relative imports across top-level folders (`../../shared/ui/Loader` instead of `@/shared/ui/Loader`).
 - Pre-commit hook: husky (`.husky/pre-commit`) runs lint-staged, which runs ESLint, Stylelint and Prettier on staged files (config in `package.json` → `lint-staged`).
 
 Planned:
 
-- Enforce the one-way dependency rule (`app` → `modules` → `features` → `shared`) with ESLint (`import/no-restricted-paths` or `eslint-plugin-boundaries`), so CI rejects upward imports. Added together with routing, once these folders exist.
 - Tests: reuse the dev MSW handlers in tests (comes with the API setup). Add Playwright end-to-end tests later, once checkout exists.
-- Errors and loading: an error boundary at the app level and per route, and `Suspense` with the shared `Loader` around lazy pages.
 
 ## Accessibility and semantics
 

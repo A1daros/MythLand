@@ -1,7 +1,5 @@
 @use 'tokens';
 
-// Reset
-
 *,
 *::before,
 *::after {
@@ -42,8 +40,6 @@ h6 {
   overflow-wrap: break-word;
 }
 
-// Base
-
 html {
   text-size-adjust: 100%;
 }
@@ -72,7 +68,6 @@ a {
   color: var(--color-accent);
 }
 
-// Accessibility: a visible focus state for keyboard users (see CLAUDE.md).
 :focus-visible {
   outline: var(--focus-ring-width) solid var(--color-focus);
   outline-offset: var(--focus-ring-width);

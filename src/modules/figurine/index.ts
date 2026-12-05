@@ -1,0 +1,1 @@
+export { FigurinePage } from './FigurinePage'
