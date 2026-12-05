@@ -22,6 +22,7 @@ MythLand is an online store for 3D-printed figurines of ancient gods and heroes.
 - Never run `git commit` or `git push` on your own. Leave changes uncommitted in the working tree and tell the user what changed. The user commits and pushes. Commit or push only when the user explicitly asks in the current request. An earlier approval does not carry over.
 - Commit message rules live in `.claude/commands/commit-msg.md` (the `/commit-msg` command). Follow them for every commit message, including when the user asks for a commit without running the command.
 - Pull request title and description rules live in `.claude/commands/pr-summary.md` (the `/pr-summary` command). Follow them whenever you write a PR description. Create or update a PR only when the user explicitly asks.
+- PRs are squash-merged, and the PR title becomes the commit title on `main`. So the PR title must follow the commit message rules: release-please reads it to decide the next version (see Releases).
 
 ## Tests
 
@@ -37,7 +38,7 @@ When you create or change functionality, write tests for it where they make sens
 - `npm run format:check`: check formatting without changing files (used in CI)
 - `npm run preview`: serve the production build locally
 
-Before handing work back, run `format:check`, `lint`, `lint:styles` and `build`; CI runs the same steps.
+Before handing work back, run every check script that exists (`format:check`, `lint`, `lint:styles`, `build`, and `test` once it exists); CI runs the same steps. Fix what fails, and in your summary say which checks you ran and whether they passed. `/pr-summary` runs them again on the committed branch to fill the PR checklist.
 
 No test runner is configured. If you add one, add a `test` script and update this section.
 
@@ -46,6 +47,16 @@ No test runner is configured. If you add one, add a `test` script and update thi
 - `.github/workflows/ci.yml`: runs `npm ci`, `format:check`, `lint`, `lint:styles` and `build` on pushes to `main` and on pull requests.
 - `.github/workflows/deploy.yml`: on every push to `main` (or a manual run), builds with `--base=/<repo-name>/` and deploys `dist/` to GitHub Pages. The base path is set only in CI, so `vite.config.ts` has no `base`. Local dev serves from `/`.
 - GitHub Pages is a temporary host. It has no server-side routing, so once routing is added, deep links need a `404.html` copy of `index.html`, and the router needs `basename` set from `import.meta.env.BASE_URL`. In the planned Docker setup, the server handles the SPA fallback.
+- `.github/workflows/release-please.yml`: on every push to `main`, runs release-please (see Releases).
+
+## Releases
+
+- Versioning is automated with release-please (`release-please-config.json`, `.release-please-manifest.json`). The version lives in `package.json` and the manifest; do not change it by hand.
+- After each merge to `main`, release-please opens or updates one release PR titled `chore(main): release x.y.z`, with the version bump and `CHANGELOG.md`. Merging that PR creates the `vX.Y.Z` tag and the GitHub Release. The user decides when to merge it.
+- The version is computed from Conventional Commit titles on `main` (that is, PR titles). Before 1.0.0: `feat` bumps the minor version (0.1.0 → 0.2.0), `fix` and `perf` bump the patch (0.1.0 → 0.1.1), and a breaking change (`feat!:`) also bumps the minor.
+- Only `feat`, `fix`, `perf` and `revert` appear in the changelog and trigger a release. `chore`, `docs`, `ci`, `refactor`, `test` and `style` are merged without a release.
+- `CHANGELOG.md` is generated: do not edit it by hand. It is excluded from Prettier.
+- History before `bootstrap-sha` (the merge of PR #3) is ignored; the first version is 0.1.0.
 
 ## Architecture & conventions
 

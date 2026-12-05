@@ -1,0 +1,22 @@
+name: Release Please
+
+# After every push to main, release-please opens or updates a release PR
+# ("chore(main): release x.y.z") with the changelog and version bump.
+# Merging that PR creates the vX.Y.Z tag and the GitHub Release.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: googleapis/release-please-action@v4
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
