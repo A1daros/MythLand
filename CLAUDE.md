@@ -32,13 +32,18 @@ When you create or change functionality, write tests for it where they make sens
 - `npm run dev`: start the Vite dev server with HMR
 - `npm run build`: type-check with `tsc -b` (project references), then run `vite build` into `dist/`
 - `npm run lint`: run ESLint (flat config) over the repo
+- `npm run lint:styles`: run Stylelint over `src/**/*.scss`
+- `npm run format`: format the whole repo with Prettier
+- `npm run format:check`: check formatting without changing files (used in CI)
 - `npm run preview`: serve the production build locally
+
+Before handing work back, run `format:check`, `lint`, `lint:styles` and `build`; CI runs the same steps.
 
 No test runner is configured. If you add one, add a `test` script and update this section.
 
 ## CI/CD (GitHub Actions)
 
-- `.github/workflows/ci.yml`: runs `npm ci`, `lint` and `build` on pushes to `main` and on pull requests.
+- `.github/workflows/ci.yml`: runs `npm ci`, `format:check`, `lint`, `lint:styles` and `build` on pushes to `main` and on pull requests.
 - `.github/workflows/deploy.yml`: on every push to `main` (or a manual run), builds with `--base=/<repo-name>/` and deploys `dist/` to GitHub Pages. The base path is set only in CI, so `vite.config.ts` has no `base`. Local dev serves from `/`.
 - GitHub Pages is a temporary host. It has no server-side routing, so once routing is added, deep links need a `404.html` copy of `index.html`, and the router needs `basename` set from `import.meta.env.BASE_URL`. In the planned Docker setup, the server handles the SPA fallback.
 
@@ -106,17 +111,17 @@ src/
 
 ## Routes
 
-| Path | Module | Page |
-|---|---|---|
-| `/` | `home` | Home |
-| `/figurines` | `catalog` | Catalog (filters: pantheon, type, size) |
-| `/figurines/:slug` | `figurine` | Figurine |
-| `/lore` | `lore` | Lore guide: list of pantheons |
-| `/lore/:pantheon` | `pantheon` | Gods and heroes of a pantheon |
-| `/lore/:pantheon/:slug` | `character` | Character: story and myths |
-| `/cart` | `cart` | Cart |
-| `/checkout` | `checkout` | Checkout |
-| `*` | `not-found` | 404 |
+| Path                    | Module      | Page                                    |
+| ----------------------- | ----------- | --------------------------------------- |
+| `/`                     | `home`      | Home                                    |
+| `/figurines`            | `catalog`   | Catalog (filters: pantheon, type, size) |
+| `/figurines/:slug`      | `figurine`  | Figurine                                |
+| `/lore`                 | `lore`      | Lore guide: list of pantheons           |
+| `/lore/:pantheon`       | `pantheon`  | Gods and heroes of a pantheon           |
+| `/lore/:pantheon/:slug` | `character` | Character: story and myths              |
+| `/cart`                 | `cart`      | Cart                                    |
+| `/checkout`             | `checkout`  | Checkout                                |
+| `*`                     | `not-found` | 404                                     |
 
 The store and the lore guide link to each other. A figurine page shows a short "Who is this?" block linking to the character's lore page. A character page shows "Figurines of this character". This cross-linking is a core product feature.
 
@@ -148,21 +153,27 @@ The store and the lore guide link to each other. A figurine page shows a short "
 - Admin panel: a separate application, not part of this repo. Analytics dashboards live there. This storefront only collects the data (for example UTM tags from social-media links) and sends it to the backend.
 - Design: there is no Figma mockup yet. Until there is one, tokens in `_tokens.scss` hold neutral placeholder values that will be replaced.
 
-## Tooling (planned, part of the base setup)
+## Tooling
 
-- Prettier for formatting, with `eslint-config-prettier` so ESLint does not fight it. CI runs a `format:check` step.
-- Stylelint for `.scss` files (`stylelint-config-standard-scss`), with a `lint:styles` script that runs in CI and in lint-staged. It enforces the style rules automatically:
-  - `stylelint-value-no-unknown-custom-properties` (reading `src/styles/_tokens.scss`): a typo in `var(--…)` fails the lint.
-  - `stylelint-declaration-strict-value`: colors, font families, font sizes, spacing, radii, shadows and z-index must use `var(--…)` (no magic values).
+In place:
+
+- Prettier (`.prettierrc.json`: no semicolons, single quotes, trailing commas, print width 100), with `eslint-config-prettier` as the last ESLint config so ESLint does not fight it.
+- Stylelint (`stylelint.config.js`, based on `stylelint-config-standard-scss`). It enforces the style rules automatically:
+  - `scale-unlimited/declaration-strict-value` (`stylelint-declaration-strict-value`): colors, `fill`/`stroke`, font families, font sizes, margins, paddings, gaps, radii, shadows and z-index must use `var(--…)` (no magic values). Allowed keywords: `inherit`, `initial`, `unset`, `currentColor`, `transparent`, `none`, `auto`, `0`.
   - `unit-disallowed-list: ['rem', 'em']`: `px` only.
   - `at-rule-disallowed-list: ['import']`: `@use` / `@forward` only.
   - `selector-class-pattern`: camelCase class names.
-- Path alias `@/` → `src/` (in both `tsconfig.app.json` and `vite.config.ts`). Use `@/...` for imports across top-level folders; use relative imports only inside one module or feature.
-- Enforce the one-way dependency rule (`app` → `modules` → `features` → `shared`) with ESLint (`import/no-restricted-paths` or `eslint-plugin-boundaries`), so CI rejects upward imports.
-- Pin the Node version in `.nvmrc` and `engines` in `package.json`. Local, CI and Docker use the same version.
-- `.env.example` is committed and lists every variable (`VITE_API_URL=`). Real `.env*` files are git-ignored.
+- Path alias `@/` → `src/`, set in both `tsconfig.app.json` (`paths`) and `vite.config.ts` (`resolve.alias`); keep them in sync. Use `@/...` for imports across top-level folders; use relative imports only inside one module or feature.
+- Node version pinned in `.nvmrc` (24) and `engines` in `package.json`. Both GitHub workflows read `.nvmrc`; Docker must use the same version.
+- `.env.example` is committed and lists every variable (`VITE_API_URL=`). Real `.env*` files are git-ignored. Add every new variable to `.env.example`.
+- `.gitattributes` forces LF line endings on every OS, so Prettier checks pass on Windows too.
+- Pre-commit hook: husky (`.husky/pre-commit`) runs lint-staged, which runs ESLint, Stylelint and Prettier on staged files (config in `package.json` → `lint-staged`).
+
+Planned:
+
+- Stylelint `stylelint-value-no-unknown-custom-properties` (reading `src/styles/_tokens.scss`), so a typo in `var(--…)` fails the lint. Added together with the tokens file.
+- Enforce the one-way dependency rule (`app` → `modules` → `features` → `shared`) with ESLint (`import/no-restricted-paths` or `eslint-plugin-boundaries`), so CI rejects upward imports. Added together with routing, once these folders exist.
 - Tests: Vitest + Testing Library + jsdom, with the same MSW handlers as in dev. Add Playwright end-to-end tests later, once checkout exists.
-- Pre-commit hook: husky + lint-staged run ESLint, Stylelint and Prettier on staged files.
 - Errors and loading: an error boundary at the app level and per route, and `Suspense` with the shared `Loader` around lazy pages.
 
 ## Accessibility and semantics
@@ -192,5 +203,5 @@ The store and the lore guide link to each other. A figurine page shows a short "
 
 ## Known gaps in the scaffold
 
-- There are no global styles yet: `src/main.tsx` does not import any stylesheet. `src/styles/global.scss` will be added in the base setup.
+- There are no global styles yet: `src/main.tsx` does not import any stylesheet. `src/styles/global.scss` will be added in the base setup. An empty, unused `src/index.css` is still tracked; delete it then.
 - `index.html` references `/favicon.svg`, but `public/` is empty.

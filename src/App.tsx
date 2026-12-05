@@ -3,5 +3,5 @@ export const App = () => {
     <>
       <h1>MythLand</h1>
     </>
-  );
-};
+  )
+}
