@@ -1,0 +1,71 @@
+/*
+ * Design tokens as CSS custom properties.
+ * Neutral placeholder values until there is a design (see CLAUDE.md → Product scope).
+ * Components use only these tokens: var(--color-accent), never raw values.
+ *
+ * Keep this file plain CSS (block comments only, no // comments, no Sass features):
+ * Stylelint reads it as CSS to check var(--…) names.
+ */
+
+:root {
+  /* Colors */
+  --color-bg: #fff;
+  --color-surface: #f5f5f4;
+  --color-text: #1c1917;
+  --color-text-muted: #57534e;
+  --color-border: #d6d3d1;
+  --color-accent: #a16207;
+  --color-accent-hover: #854d0e;
+  --color-on-accent: #fff;
+  --color-danger: #b91c1c;
+  --color-success: #15803d;
+  --color-focus: #2563eb;
+
+  /* Typography */
+  --font-family-base:
+    system-ui, -apple-system, 'Segoe UI', roboto, 'Helvetica Neue', arial, sans-serif;
+  --font-size-xs: 12px;
+  --font-size-sm: 14px;
+  --font-size-md: 16px;
+  --font-size-lg: 18px;
+  --font-size-xl: 24px;
+  --font-size-2xl: 32px;
+  --font-size-3xl: 40px;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+  --line-height-base: 1.5;
+  --line-height-heading: 1.2;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* Radii */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 8%);
+  --shadow-md: 0 4px 12px rgb(0 0 0 / 12%);
+
+  /* Z-index */
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-overlay: 300;
+  --z-modal: 400;
+  --z-toast: 500;
+
+  /* Layout and motion */
+  --container-max-width: 1200px;
+  --focus-ring-width: 2px;
+  --transition-fast: 150ms ease;
+}
