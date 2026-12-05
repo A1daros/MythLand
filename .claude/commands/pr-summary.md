@@ -1,7 +1,7 @@
 ---
 description: Write a pull request title and description for the current branch
 argument-hint: '[optional base branch (default: main) or a hint about the PR]'
-allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git branch:*), Bash(git rev-parse:*), Bash(git merge-base:*)
+allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git branch:*), Bash(git rev-parse:*), Bash(git merge-base:*), Bash(npm run format:check), Bash(npm run lint:*), Bash(npm run build), Bash(npm run test:*), Bash(npm test:*)
 ---
 
 ## Context
@@ -23,6 +23,7 @@ Write a pull request title and description for this branch.
 2. Use `CLAUDE.md` for project context (structure, rules, product scope) when it helps explain why a change was made.
 3. If there are uncommitted changes, say so at the top of your answer: they are not part of the PR until committed. Do not include them in the description.
 4. If the branch has no commits ahead of the base, say so and stop.
+5. Run the local checks (see "Checks" below) and fill the checklist from their results.
 
 Do **not** run `git push`, `gh pr create` or any command that changes the repository or GitHub. Only output the text. Create the PR only if the user explicitly asks for it in their request.
 
@@ -58,15 +59,26 @@ Write the description in English, in this structure. Omit a section only if it t
 
 ## Checklist
 
-- [ ] `npm run lint` passes
-- [ ] `npm run build` passes
-- [ ] Tests added or updated where it makes sense, and passing
-- [ ] `CLAUDE.md` updated if rules or structure changed
+- [x] `npm run format:check` passes
+- [x] `npm run lint` passes
+- [x] `npm run lint:styles` passes
+- [x] `npm run build` passes
+- [x] `npm run test` passes
+- [x] Tests added or updated where it makes sense
+- [x] `CLAUDE.md` updated if rules or structure changed
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 ```
 
-Only list checklist items for scripts that exist in `package.json` (for example, add `npm run test` and `npm run lint:styles` once they exist). Do not tick boxes you have not verified.
+## Checks
+
+Before writing the checklist, run each check script that exists in `package.json`, one by one, in this order: `format:check`, `lint`, `lint:styles`, `build`, `test` (skip scripts that do not exist yet, and list only the scripts that exist).
+
+- Tick a script's box (`[x]`) only if you ran it in this session and it passed. If it failed, leave it unticked, append `— fails` to the line, and summarize the errors at the top of your answer (outside the description) so they can be fixed before opening the PR.
+- If there are uncommitted changes, the checks run against the working tree, not the PR. Still run them, but leave the boxes unticked and say why.
+- "Tests added or updated": tick it if the diff adds or updates tests for changed logic, data handling or component behavior. If the PR has nothing that needs tests (config, styles, static markup, docs), replace the line with `- [x] No tests needed: <short reason>`.
+- "`CLAUDE.md` updated": tick it if the diff changes `CLAUDE.md`. If rules or structure did not change, replace the line with `- [x] No rule or structure changes`. If they changed but `CLAUDE.md` did not, leave it unticked and point that out.
+- Never tick a box you have not verified.
 
 ## Output
 
