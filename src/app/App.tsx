@@ -1,0 +1,6 @@
+import { createBrowserRouter, RouterProvider } from 'react-router'
+import { routes } from './routes'
+
+const router = createBrowserRouter(routes, { basename: import.meta.env.BASE_URL })
+
+export const App = () => <RouterProvider router={router} />

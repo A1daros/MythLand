@@ -9,8 +9,7 @@ $breakpoints: (
   xl: 1280px,
 );
 
-// Mobile-first: styles inside apply from the given breakpoint and up.
-// Usage: @include from(md) { ... }
+// Mobile-first: applies from the breakpoint and up.
 @mixin from($name) {
   @if not map.has-key($breakpoints, $name) {
     @error 'Unknown breakpoint "#{$name}". Use one of: #{map.keys($breakpoints)}';
@@ -21,7 +20,6 @@ $breakpoints: (
   }
 }
 
-// Hide visually but keep available to screen readers.
 @mixin visually-hidden {
   position: absolute;
   width: 1px;

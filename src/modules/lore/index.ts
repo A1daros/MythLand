@@ -1,0 +1,1 @@
+export { LorePage } from './LorePage'
