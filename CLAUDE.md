@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-MythLand is an online store for 3D-printed figurines of ancient gods and heroes. It also has a built-in guide to their lore and mythology. Right now it is an early Vite + React 19 + TypeScript single-page app scaffold. There is no routing, state management, backend, or test framework yet.
+MythLand is an online store for 3D-printed figurines of ancient gods and heroes. It also has a built-in guide to their lore and mythology. Right now it is an early Vite + React 19 + TypeScript single-page app scaffold. There is no routing, state management or backend yet.
 
 ### Planned architecture
 
@@ -26,7 +26,15 @@ MythLand is an online store for 3D-printed figurines of ancient gods and heroes.
 
 ## Tests
 
-When you create or change functionality, write tests for it where they make sense: logic, data handling, and component behavior. Static markup does not need them. There is no test runner yet. The first time tests are needed, set up Vitest (it fits the Vite setup), add a `test` script, and add it to CI. See Tooling for the full test stack.
+When you create or change functionality, write tests for it where they make sense: logic, data handling, and component behavior. Static markup does not need them.
+
+- Stack: Vitest (configured in the `test` block of `vite.config.ts`, so tests share the app's aliases and plugins) + jsdom + Testing Library (`@testing-library/react`, `@testing-library/user-event`) + jest-dom matchers.
+- Test files are named `*.test.ts` / `*.test.tsx` and live next to the code they test (`Carousel/Carousel.test.tsx`).
+- Vitest globals are off: import `describe`, `it`, `expect`, `vi` from `vitest` explicitly.
+- `src/test/setup.ts` runs before every test file: it registers jest-dom matchers and cleans up the DOM after each test. Shared test helpers (for example a render wrapper with providers) go in `src/test/`.
+- Test behavior, not implementation: query by role and accessible name (`getByRole`), simulate input with `userEvent`, avoid checking class names or internal state.
+- Mocks are restored after each test (`restoreMocks`). API calls will be mocked with MSW, not by mocking `fetch` (see Tech stack).
+- Make sure a new test fails when the behavior it checks is broken, not only that it passes.
 
 ## Commands
 
@@ -36,15 +44,15 @@ When you create or change functionality, write tests for it where they make sens
 - `npm run lint:styles`: run Stylelint over `src/**/*.scss`
 - `npm run format`: format the whole repo with Prettier
 - `npm run format:check`: check formatting without changing files (used in CI)
+- `npm run test`: run all tests once (used in CI)
+- `npm run test:watch`: run tests in watch mode
 - `npm run preview`: serve the production build locally
 
-Before handing work back, run every check script that exists (`format:check`, `lint`, `lint:styles`, `build`, and `test` once it exists); CI runs the same steps. Fix what fails, and in your summary say which checks you ran and whether they passed. `/pr-summary` runs them again on the committed branch to fill the PR checklist.
-
-No test runner is configured. If you add one, add a `test` script and update this section.
+Before handing work back, run every check script: `format:check`, `lint`, `lint:styles`, `test`, `build`; CI runs the same steps. Fix what fails, and in your summary say which checks you ran and whether they passed. `/pr-summary` runs them again on the committed branch to fill the PR checklist.
 
 ## CI/CD (GitHub Actions)
 
-- `.github/workflows/ci.yml`: runs `npm ci`, `format:check`, `lint`, `lint:styles` and `build` on pushes to `main` and on pull requests.
+- `.github/workflows/ci.yml`: runs `npm ci`, `format:check`, `lint`, `lint:styles`, `test` and `build` on pushes to `main` and on pull requests.
 - `.github/workflows/deploy.yml`: on every push to `main` (or a manual run), builds with `--base=/<repo-name>/` and deploys `dist/` to GitHub Pages. The base path is set only in CI, so `vite.config.ts` has no `base`. Local dev serves from `/`.
 - GitHub Pages is a temporary host. It has no server-side routing, so once routing is added, deep links need a `404.html` copy of `index.html`, and the router needs `basename` set from `import.meta.env.BASE_URL`. In the planned Docker setup, the server handles the SPA fallback.
 - `.github/workflows/release-please.yml`: on every push to `main`, runs release-please (see Releases).
@@ -184,7 +192,7 @@ In place:
 Planned:
 
 - Enforce the one-way dependency rule (`app` → `modules` → `features` → `shared`) with ESLint (`import/no-restricted-paths` or `eslint-plugin-boundaries`), so CI rejects upward imports. Added together with routing, once these folders exist.
-- Tests: Vitest + Testing Library + jsdom, with the same MSW handlers as in dev. Add Playwright end-to-end tests later, once checkout exists.
+- Tests: reuse the dev MSW handlers in tests (comes with the API setup). Add Playwright end-to-end tests later, once checkout exists.
 - Errors and loading: an error boundary at the app level and per route, and `Suspense` with the shared `Loader` around lazy pages.
 
 ## Accessibility and semantics
