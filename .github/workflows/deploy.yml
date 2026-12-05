@@ -29,6 +29,9 @@ jobs:
 
       # GitHub Pages serves the site from /<repo-name>/, so assets need that base path.
       - run: npm run build -- --base=/${{ github.event.repository.name }}/
+        env:
+          # Set the repository variable VITE_API_URL once the backend is deployed.
+          VITE_API_URL: ${{ vars.VITE_API_URL || 'http://localhost:3000/api' }}
 
       # GitHub Pages has no SPA fallback: serve index.html for unknown paths so deep links work.
       - run: cp dist/index.html dist/404.html
