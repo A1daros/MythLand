@@ -1,6 +1,6 @@
 ---
 description: Write a pull request title and description for the current branch
-argument-hint: "[optional base branch (default: main) or a hint about the PR]"
+argument-hint: '[optional base branch (default: main) or a hint about the PR]'
 allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git branch:*), Bash(git rev-parse:*), Bash(git merge-base:*)
 ---
 
