@@ -163,6 +163,7 @@ In place:
   - `unit-disallowed-list: ['rem', 'em']`: `px` only.
   - `at-rule-disallowed-list: ['import']`: `@use` / `@forward` only.
   - `selector-class-pattern`: camelCase class names.
+  - `csstools/value-no-unknown-custom-properties` (`stylelint-value-no-unknown-custom-properties`): every `var(--…)` must be declared in `src/styles/_tokens.scss`, so a typo fails the lint. The plugin reads that file as plain CSS.
 - Path alias `@/` → `src/`, set in both `tsconfig.app.json` (`paths`) and `vite.config.ts` (`resolve.alias`); keep them in sync. Use `@/...` for imports across top-level folders; use relative imports only inside one module or feature.
 - Node version pinned in `.nvmrc` (24) and `engines` in `package.json`. Both GitHub workflows read `.nvmrc`; Docker must use the same version.
 - `.env.example` is committed and lists every variable (`VITE_API_URL=`). Real `.env*` files are git-ignored. Add every new variable to `.env.example`.
@@ -171,7 +172,6 @@ In place:
 
 Planned:
 
-- Stylelint `stylelint-value-no-unknown-custom-properties` (reading `src/styles/_tokens.scss`), so a typo in `var(--…)` fails the lint. Added together with the tokens file.
 - Enforce the one-way dependency rule (`app` → `modules` → `features` → `shared`) with ESLint (`import/no-restricted-paths` or `eslint-plugin-boundaries`), so CI rejects upward imports. Added together with routing, once these folders exist.
 - Tests: Vitest + Testing Library + jsdom, with the same MSW handlers as in dev. Add Playwright end-to-end tests later, once checkout exists.
 - Errors and loading: an error boundary at the app level and per route, and `Suspense` with the shared `Loader` around lazy pages.
@@ -190,18 +190,19 @@ Planned:
 - Use SCSS Modules (the `sass-embedded` package; Vite handles `.module.scss` natively). Do not add a React UI kit or design-system library for now.
 - Each component's styles live in a `Component.module.scss` file next to `Component.tsx`. Class names are camelCase (`styles.productCard`). Use `clsx` to combine conditional classes.
 - Global styles live in `src/styles/`:
-  - `_tokens.scss`: design tokens as CSS custom properties on `:root` (colors, font families and sizes, spacing, radii, shadows, z-index).
-  - `_mixins.scss`: shared mixins such as mobile-first breakpoints. Breakpoint values are SCSS variables here, not CSS custom properties, because `var()` does not work inside media queries. This is the only exception to the tokens-as-CSS-variables rule.
-  - `global.scss`: CSS reset and base typography. `src/main.tsx` imports it; it is the only global stylesheet.
+  - `_tokens.scss`: design tokens as CSS custom properties on `:root` (colors, typography, spacing, radii, shadows, z-index, layout, motion). Keep it plain CSS: block comments only, no `//` comments and no Sass features, because Stylelint parses it as CSS to check `var(--…)` names.
+  - `_mixins.scss`: shared mixins: `from($breakpoint)` for mobile-first media queries (`sm` 480, `md` 768, `lg` 1024, `xl` 1280) and `visually-hidden`. Breakpoint values are SCSS variables here, not CSS custom properties, because `var()` does not work inside media queries. This is the only exception to the tokens-as-CSS-variables rule.
+  - `global.scss`: CSS reset, base typography, visible `:focus-visible` outline and `prefers-reduced-motion` handling. It loads the tokens. `src/main.tsx` imports it; it is the only global stylesheet.
+- Component styles never load `_tokens.scss` (tokens are global CSS variables already). To use mixins, start the file with `@use '@/styles/mixins' as *;` and write `@include from(md) { … }`.
 - Load Sass files only with `@use` / `@forward`. Never use `@import`; it is deprecated.
 - No magic values. Colors, spacing, font sizes, fonts, radii and shadows come only from the tokens (`var(--color-accent)`). If a new value is needed, add it to `_tokens.scss` first, then use it. Stylelint checks this (see Tooling).
 - Tokens are CSS custom properties, not SCSS variables, so themes can be added later without touching components. Breakpoints are the only SCSS variables (see `_mixins.scss`).
 - Units: use `px` only. Do not use `rem` or `em`.
 - No themes for now (no dark/light switching, no per-pantheon accents). Tokens stay CSS custom properties so theming can be added later without rewriting components.
-- Fonts are self-hosted via `@fontsource` packages, not loaded from Google Fonts or other CDNs. Use a single font for now; the user will choose it and add more later.
+- Fonts are self-hosted via `@fontsource` packages, not loaded from Google Fonts or other CDNs. Use a single font for now; the user will choose it and add more later. Until then, `--font-family-base` is a system font stack.
 - For complex interactive components (modals, dropdowns, carousels, tooltips), you may use headless, unstyled libraries such as Radix UI or React Aria, and style them with SCSS Modules.
 
-## Known gaps in the scaffold
+## Placeholders
 
-- There are no global styles yet: `src/main.tsx` does not import any stylesheet. `src/styles/global.scss` will be added in the base setup. An empty, unused `src/index.css` is still tracked; delete it then.
-- `index.html` references `/favicon.svg`, but `public/` is empty.
+- `public/favicon.svg` is a placeholder icon ("M" on the accent color) until there is a logo.
+- Token values in `_tokens.scss` are neutral placeholders until there is a design.

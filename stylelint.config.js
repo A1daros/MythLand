@@ -1,8 +1,15 @@
 /** @type {import('stylelint').Config} */
 export default {
   extends: ['stylelint-config-standard-scss'],
-  plugins: ['stylelint-declaration-strict-value'],
+  plugins: ['stylelint-declaration-strict-value', 'stylelint-value-no-unknown-custom-properties'],
   rules: {
+    // A typo in var(--…) fails the lint: every custom property must be declared in the tokens.
+    'csstools/value-no-unknown-custom-properties': [
+      true,
+      // The plugin reads only .css/.js/.json, so the tokens file is read as CSS.
+      { importFrom: [{ from: 'src/styles/_tokens.scss', type: 'css' }] },
+    ],
+
     // px only (see CLAUDE.md → Styles).
     'unit-disallowed-list': ['rem', 'em'],
 
