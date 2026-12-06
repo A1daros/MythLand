@@ -1,0 +1,1 @@
+export { PopularFigurines } from './PopularFigurines'

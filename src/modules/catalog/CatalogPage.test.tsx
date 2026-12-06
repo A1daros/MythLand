@@ -5,20 +5,27 @@ import { server } from '@/mocks/server'
 import { apiUrl } from '@/shared/api'
 import { renderRoute } from '@/test/renderRoute'
 
+const findCard = async (name: string) => {
+  const link = await screen.findByRole('link', { name })
+  return link.closest('article') as HTMLElement
+}
+
 describe('CatalogPage', () => {
   it('lists figurines with links, prices and old prices', async () => {
     renderRoute('/figurines')
 
-    const zeus = await screen.findByRole('link', { name: 'Зевс Громовержець' })
-    expect(zeus).toHaveAttribute('href', '/figurines/zeus-thunderer')
+    const zeus = await findCard('Зевс Громовержець')
+    expect(within(zeus).getByRole('link', { name: 'Зевс Громовержець' })).toHaveAttribute(
+      'href',
+      '/figurines/zeus-thunderer',
+    )
+    expect(zeus).toHaveTextContent(/від 1\s450\s₴/)
+    expect(within(zeus).getByLabelText(/Стара ціна 1\s700\s₴/)).toBeInTheDocument()
+    expect(within(zeus).getByText('Грецький')).toBeInTheDocument()
 
-    const items = screen.getAllByRole('listitem').filter((item) => within(item).queryByRole('link'))
-    const zeusItem = items.find((item) => within(item).queryByText('Зевс Громовержець'))!
-    expect(zeusItem).toHaveTextContent(/від 1\s450\s₴/)
-    expect(within(zeusItem).getByLabelText(/Стара ціна 1\s700\s₴/)).toBeInTheDocument()
-
-    const athenaItem = items.find((item) => within(item).queryByText('Афіна'))!
-    expect(within(athenaItem).queryByLabelText(/Стара ціна/)).not.toBeInTheDocument()
+    const athena = await findCard('Афіна')
+    expect(within(athena).queryByLabelText(/Стара ціна/)).not.toBeInTheDocument()
+    expect(screen.getAllByRole('article')).toHaveLength(4)
   })
 
   it('shows an empty state when there are no figurines', async () => {

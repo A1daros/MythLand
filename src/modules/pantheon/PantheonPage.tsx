@@ -1,11 +1,12 @@
 import { useParams } from 'react-router'
+import { PageContent } from '@/shared/ui/PageContent'
 
 export const PantheonPage = () => {
   const { pantheon } = useParams()
 
   return (
-    <section>
+    <PageContent>
       <h1>{`Пантеон: ${pantheon}`}</h1>
-    </section>
+    </PageContent>
   )
 }

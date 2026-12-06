@@ -1,5 +1,7 @@
+import { PageContent } from '@/shared/ui/PageContent'
+
 export const CartPage = () => (
-  <section>
+  <PageContent>
     <h1>Кошик</h1>
-  </section>
+  </PageContent>
 )

@@ -1,7 +1,5 @@
 @use 'sass:map';
 
-// Breakpoints are SCSS variables, not CSS custom properties:
-// var() does not work inside media queries (see CLAUDE.md → Styles).
 $breakpoints: (
   sm: 480px,
   md: 768px,
@@ -9,7 +7,6 @@ $breakpoints: (
   xl: 1280px,
 );
 
-// Mobile-first: applies from the breakpoint and up.
 @mixin from($name) {
   @if not map.has-key($breakpoints, $name) {
     @error 'Unknown breakpoint "#{$name}". Use one of: #{map.keys($breakpoints)}';
@@ -29,4 +26,24 @@ $breakpoints: (
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
+}
+
+@mixin hover {
+  @media (hover: hover) {
+    &:hover {
+      @content;
+    }
+  }
+}
+
+@mixin eyebrow {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-sm);
+  text-transform: uppercase;
+}
+
+@mixin section-title {
+  font-size: var(--font-size-4xl);
+  line-height: var(--line-height-title);
 }

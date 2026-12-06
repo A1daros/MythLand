@@ -1,5 +1,7 @@
+import { PageContent } from '@/shared/ui/PageContent'
+
 export const LorePage = () => (
-  <section>
+  <PageContent>
     <h1>Міфологія</h1>
-  </section>
+  </PageContent>
 )

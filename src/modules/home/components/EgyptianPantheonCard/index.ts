@@ -1,0 +1,1 @@
+export { EgyptianPantheonCard } from './EgyptianPantheonCard'

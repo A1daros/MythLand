@@ -2,16 +2,19 @@ import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { renderRoute } from '@/test/renderRoute'
 
+const HOME_HEADING = 'Боги й герої, яких можна взяти в руки'
+
 const findPageHeading = (name: string | RegExp) => screen.findByRole('heading', { level: 1, name })
 
 describe('routes', () => {
   it.each([
-    ['/', 'Головна'],
+    ['/', HOME_HEADING],
     ['/figurines', 'Каталог фігурок'],
     ['/figurines/zeus-thunderer', 'Фігурка: zeus-thunderer'],
     ['/lore', 'Міфологія'],
     ['/lore/greek', 'Пантеон: greek'],
     ['/lore/greek/zeus', 'Персонаж: zeus'],
+    ['/favorites', 'Улюблене'],
     ['/cart', 'Кошик'],
     ['/checkout', 'Оформлення замовлення'],
   ])('renders the page for %s', async (path, heading) => {
@@ -38,7 +41,7 @@ describe('routes', () => {
 describe('main navigation', () => {
   it('navigates to a page and marks its link as current', async () => {
     const { user, router } = renderRoute('/')
-    await findPageHeading('Головна')
+    await findPageHeading(HOME_HEADING)
 
     const nav = screen.getByRole('navigation', { name: 'Головне меню' })
     await user.click(within(nav).getByRole('link', { name: 'Фігурки' }))
@@ -49,15 +52,26 @@ describe('main navigation', () => {
       'aria-current',
       'page',
     )
-    expect(within(nav).getByRole('link', { name: 'Кошик' })).not.toHaveAttribute('aria-current')
+    expect(within(nav).getByRole('link', { name: 'Міфологія' })).not.toHaveAttribute('aria-current')
   })
 
   it('links the logo to the home page', async () => {
     const { user } = renderRoute('/cart')
     await findPageHeading('Кошик')
 
-    await user.click(screen.getByRole('link', { name: 'MythLand' }))
+    await user.click(within(screen.getByRole('banner')).getByRole('link', { name: 'MythLand' }))
 
-    expect(await findPageHeading('Головна')).toBeInTheDocument()
+    expect(await findPageHeading(HOME_HEADING)).toBeInTheDocument()
+  })
+
+  it('links "Контакти" to the contact section of the home page', async () => {
+    const { user, router } = renderRoute('/cart')
+    await findPageHeading('Кошик')
+
+    const nav = screen.getByRole('navigation', { name: 'Головне меню' })
+    await user.click(within(nav).getByRole('link', { name: 'Контакти' }))
+
+    expect(await screen.findByRole('region', { name: 'Зв’яжіться з нами' })).toBeInTheDocument()
+    expect(router.state.location).toMatchObject({ pathname: '/', hash: '#contact' })
   })
 })

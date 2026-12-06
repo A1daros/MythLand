@@ -1,4 +1,5 @@
 import { isRouteErrorResponse, Link, useRouteError } from 'react-router'
+import { PageContent } from '@/shared/ui/PageContent'
 import styles from './RouteError.module.scss'
 
 export const RouteError = () => {
@@ -13,10 +14,12 @@ export const RouteError = () => {
     : 'Спробуйте оновити сторінку або поверніться пізніше.'
 
   return (
-    <section className={styles.routeError} role="alert">
-      <h1>Щось пішло не так</h1>
-      <p>{details}</p>
-      <Link to="/">На головну</Link>
-    </section>
+    <PageContent>
+      <section className={styles.routeError} role="alert">
+        <h1>Щось пішло не так</h1>
+        <p>{details}</p>
+        <Link to="/">На головну</Link>
+      </section>
+    </PageContent>
   )
 }

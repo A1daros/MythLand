@@ -1,0 +1,114 @@
+@use '@/styles/mixins' as *;
+@use '../Pantheons/pantheon-card' as *;
+
+.card {
+  @include pantheon-card;
+
+  overflow: hidden;
+  color: var(--color-egypt-text);
+  background-color: var(--color-egypt-bg);
+  border: 2px solid var(--color-egypt-gold);
+  border-radius: var(--radius-md);
+
+  @include hover {
+    border-color: var(--color-egypt-gold-light);
+
+    .sunDisc {
+      fill: var(--color-egypt-gold-light);
+    }
+  }
+}
+
+.frieze {
+  display: block;
+  width: 100%;
+  height: 16px;
+}
+
+.gold {
+  fill: var(--color-egypt-gold);
+}
+
+.night {
+  fill: var(--color-egypt-bg);
+}
+
+.sun {
+  width: 96px;
+  height: 96px;
+  margin: var(--space-5) auto 0;
+}
+
+.rays line {
+  stroke: var(--color-gold);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.sunDisc {
+  fill: var(--color-gold);
+  transition: fill var(--transition-slow);
+}
+
+.eye {
+  fill: none;
+  stroke: var(--color-egypt-bg);
+  stroke-width: 3;
+}
+
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-4) var(--space-7);
+  text-align: center;
+}
+
+.eyebrow {
+  @include eyebrow;
+
+  color: var(--color-gold);
+}
+
+.title {
+  @include pantheon-title;
+
+  color: var(--color-egypt-text);
+}
+
+.text {
+  color: var(--color-egypt-text-muted);
+}
+
+.hieroglyphs {
+  padding-top: var(--space-2);
+  font-family: var(--font-family-hieroglyph);
+  font-size: var(--font-size-2xl);
+  line-height: var(--line-height-snug);
+  letter-spacing: var(--letter-spacing-2xl);
+  color: var(--color-gold);
+}
+
+.pyramids {
+  display: block;
+  width: 100%;
+  height: 88px;
+}
+
+.sand {
+  fill: var(--color-egypt-gold);
+}
+
+.sandDark {
+  fill: var(--color-egypt-sand-dark);
+}
+
+.sandLight {
+  fill: var(--color-egypt-sand);
+}
+
+.sandShadow {
+  fill: var(--color-egypt-sand-shadow);
+}

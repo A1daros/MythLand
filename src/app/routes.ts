@@ -40,6 +40,10 @@ export const routes: RouteObject[] = [
             }),
           },
           {
+            path: 'favorites',
+            lazy: async () => ({ Component: (await import('@/modules/favorites')).FavoritesPage }),
+          },
+          {
             path: 'cart',
             lazy: async () => ({ Component: (await import('@/modules/cart')).CartPage }),
           },
