@@ -1,1 +1,1 @@
-export { useCartCount, useCartStore, type CartItem } from './store'
+export { useCartCount, useCartStore, useIsInCart, type CartItem } from './store'

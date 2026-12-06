@@ -11,6 +11,7 @@ export type CartItem = {
 type CartState = {
   items: CartItem[]
   add: (figurineId: string, variantId?: string | null) => void
+  removeFigurine: (figurineId: string) => void
 }
 
 export const useCartStore = create<CartState>()(
@@ -31,6 +32,10 @@ export const useCartStore = create<CartState>()(
             ),
           }
         }),
+      removeFigurine: (figurineId) =>
+        set((state) => ({
+          items: state.items.filter((item) => item.figurineId !== figurineId),
+        })),
     }),
     { name: 'mythland-cart' },
   ),
@@ -38,3 +43,6 @@ export const useCartStore = create<CartState>()(
 
 export const useCartCount = () =>
   useCartStore((state) => state.items.reduce((total, item) => total + item.quantity, 0))
+
+export const useIsInCart = (figurineId: string) =>
+  useCartStore((state) => state.items.some((item) => item.figurineId === figurineId))
