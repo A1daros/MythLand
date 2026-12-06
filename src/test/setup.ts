@@ -1,6 +1,8 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup, configure } from '@testing-library/react'
-import { afterAll, afterEach, beforeAll } from 'vitest'
+import { afterAll, afterEach, beforeAll, vi } from 'vitest'
+import { useCartStore } from '@/features/cart'
+import { useFavoritesStore } from '@/features/favorites'
 import { server } from '@/mocks/server'
 
 // Lazy pages are compiled on first import; under a full parallel run that plus a mocked
@@ -9,12 +11,17 @@ configure({ asyncUtilTimeout: 3000 })
 
 beforeAll(() => {
   server.listen({ onUnhandledFrame: 'error' })
+  // jsdom does not implement scrolling.
+  Element.prototype.scrollIntoView = vi.fn()
 })
 
 // Vitest globals are off, so Testing Library cannot clean up on its own.
 afterEach(() => {
   cleanup()
   server.resetHandlers()
+  localStorage.clear()
+  useFavoritesStore.setState({ ids: [] })
+  useCartStore.setState({ items: [] })
 })
 
 afterAll(() => {

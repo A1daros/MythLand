@@ -1,0 +1,91 @@
+@use '@/styles/mixins' as *;
+
+.button {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--space-6);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-none);
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
+
+  &:active {
+    transform: translateY(1px);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    transform: none;
+  }
+}
+
+.md {
+  min-height: 48px;
+}
+
+.lg {
+  min-height: 52px;
+  padding: 0 var(--space-7);
+}
+
+.primary {
+  color: var(--color-on-accent);
+  background-color: var(--color-accent);
+
+  @include hover {
+    color: var(--color-on-accent);
+    background-color: var(--color-accent-hover);
+    box-shadow: var(--shadow-button-hover);
+  }
+
+  &:active {
+    background-color: var(--color-accent-active);
+  }
+
+  &:disabled {
+    color: var(--color-text-subtle);
+    background-color: var(--color-border);
+    box-shadow: none;
+  }
+}
+
+.secondary {
+  color: var(--color-text);
+  background-color: transparent;
+  border-color: var(--color-border-strong);
+
+  @include hover {
+    color: var(--color-accent);
+    border-color: var(--color-accent);
+  }
+
+  &:active {
+    background-color: var(--color-surface-pressed);
+  }
+
+  [data-surface='dark'] & {
+    color: var(--color-dark-text);
+    border-color: var(--color-dark-control);
+
+    @include hover {
+      color: var(--color-dark-text-strong);
+      background-color: var(--color-dark-hover-overlay);
+      border-color: var(--color-gold);
+    }
+
+    &:active {
+      background-color: var(--color-dark-active-overlay);
+    }
+  }
+}

@@ -1,0 +1,47 @@
+@use '@/styles/mixins' as *;
+
+.section {
+  padding: var(--space-13) 0;
+  color: var(--color-dark-text);
+  background-color: var(--color-dark-bg);
+}
+
+.inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+}
+
+.title {
+  @include section-title;
+}
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-9);
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex: 1 1 280px;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.icon {
+  color: var(--color-gold);
+}
+
+.itemTitle {
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+}
+
+.itemText {
+  color: var(--color-dark-text-muted);
+}

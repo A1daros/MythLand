@@ -1,46 +1,30 @@
-import { Link } from 'react-router'
-import { useFigurines } from '@/features/catalog'
-import { formatPrice } from '@/shared/lib'
+import { FigurineGrid, useFigurines } from '@/features/catalog'
+import { Button } from '@/shared/ui/Button'
 import { Loader } from '@/shared/ui/Loader'
+import { PageContent } from '@/shared/ui/PageContent'
+import styles from './CatalogPage.module.scss'
 
 export const CatalogPage = () => {
   const { data, isPending, isError, refetch } = useFigurines()
 
   return (
-    <section>
-      <h1>Каталог фігурок</h1>
+    <PageContent className={styles.page}>
+      <h1 className={styles.title}>Каталог фігурок</h1>
 
       {isPending && <Loader label="Завантажуємо фігурки…" />}
 
       {isError && (
-        <div role="alert">
+        <div role="alert" className={styles.error}>
           <p>Не вдалося завантажити фігурки.</p>
-          <button type="button" onClick={() => refetch()}>
+          <Button variant="secondary" onClick={() => refetch()}>
             Спробувати ще раз
-          </button>
+          </Button>
         </div>
       )}
 
       {data && data.items.length === 0 && <p>Фігурок поки немає.</p>}
 
-      {data && data.items.length > 0 && (
-        <ul>
-          {data.items.map((figurine) => (
-            <li key={figurine.id}>
-              <Link to={`/figurines/${figurine.slug}`}>{figurine.name}</Link>{' '}
-              <span>від {formatPrice(figurine.priceFrom.amount)}</span>
-              {figurine.priceFrom.oldAmount !== null && (
-                <>
-                  {' '}
-                  <del aria-label={`Стара ціна ${formatPrice(figurine.priceFrom.oldAmount)}`}>
-                    {formatPrice(figurine.priceFrom.oldAmount)}
-                  </del>
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+      {data && data.items.length > 0 && <FigurineGrid figurines={data.items} />}
+    </PageContent>
   )
 }

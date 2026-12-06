@@ -1,0 +1,124 @@
+@use '@/styles/mixins' as *;
+@use '../Pantheons/pantheon-card' as *;
+
+.card {
+  @include pantheon-card;
+
+  color: var(--color-text);
+
+  @include hover {
+    .bolt {
+      fill: var(--color-greek-bolt-hover);
+      filter: drop-shadow(0 0 6px var(--color-greek-bolt-glow));
+    }
+  }
+}
+
+.capital,
+.base {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.marble,
+.marbleShade {
+  stroke: var(--color-greek-line);
+  stroke-width: 1;
+}
+
+.marble {
+  fill: var(--color-greek-marble);
+}
+
+.marbleShade {
+  fill: var(--color-greek-marble-shade);
+}
+
+.outline {
+  fill: none;
+  stroke: var(--color-greek-line);
+  stroke-width: 1;
+}
+
+.lineFill {
+  fill: var(--color-greek-line);
+}
+
+.meander {
+  fill: none;
+  stroke: var(--color-greek-ornament);
+  stroke-width: 1.5;
+}
+
+.shaft {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  margin: 0 calc(100% * 40 / 300);
+  background-color: var(--color-greek-marble);
+  border-right: 1px solid var(--color-greek-line);
+  border-left: 1px solid var(--color-greek-line);
+}
+
+.flutes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+
+  line {
+    stroke: var(--color-greek-flute);
+    stroke-width: 1;
+  }
+}
+
+.vein {
+  fill: none;
+  stroke: var(--color-greek-vein);
+  stroke-width: 1;
+}
+
+.content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-5) var(--space-4);
+  margin: 0 var(--space-2);
+  text-align: center;
+  background-color: var(--color-greek-marble);
+}
+
+.bolt {
+  width: 40px;
+  height: 40px;
+  fill: var(--color-greek-bolt);
+  transition:
+    fill var(--transition-slow),
+    filter var(--transition-slow);
+}
+
+.inscription {
+  font-family: var(--font-family-greek);
+  font-size: var(--font-size-sm);
+  letter-spacing: var(--letter-spacing-lg);
+  color: var(--color-greek-inscription);
+}
+
+.eyebrow {
+  @include eyebrow;
+
+  color: var(--color-greek-label);
+}
+
+.title {
+  @include pantheon-title;
+}
+
+.text {
+  color: var(--color-greek-text);
+}

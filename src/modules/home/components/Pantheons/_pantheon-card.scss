@@ -1,0 +1,36 @@
+@use '@/styles/mixins' as *;
+
+// Shared behaviour of the three pantheon cards: whole card is a link that lifts on hover.
+@mixin pantheon-card {
+  display: flex;
+  flex: 1 1 300px;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 420px;
+  text-decoration: none;
+  transition:
+    transform var(--transition-fast),
+    filter var(--transition-fast),
+    border-color var(--transition-slow);
+
+  @include hover {
+    filter: drop-shadow(var(--shadow-card-hover));
+
+    @media (prefers-reduced-motion: no-preference) {
+      transform: translateY(-4px);
+    }
+  }
+
+  &:active {
+    transform: translateY(-1px);
+  }
+
+  &:focus-visible {
+    outline-width: 3px;
+    outline-offset: 4px;
+  }
+}
+
+@mixin pantheon-title {
+  font-size: var(--font-size-3xl);
+}

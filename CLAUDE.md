@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-MythLand is an online store for 3D-printed figurines of ancient gods and heroes. It also has a built-in guide to their lore and mythology. Right now it is an early Vite + React 19 + TypeScript single-page app scaffold. Routing, the API layer (TanStack Query + Zod) and MSW mocks are set up; pages are placeholders, and the catalog page lists mocked figurines. There is no backend or client state (cart) yet.
+MythLand is an online store for 3D-printed figurines of ancient gods and heroes. It also has a built-in guide to their lore and mythology. Right now it is an early Vite + React 19 + TypeScript single-page app scaffold. Routing, the API layer (TanStack Query + Zod), MSW mocks, the layout (header, footer) and the home page are built. The catalog lists mocked figurines; favorites and cart work as client state (Zustand) without pages of their own yet; other pages are placeholders. There is no backend yet.
 
 ### Planned architecture
 
@@ -31,7 +31,7 @@ When you create or change functionality, write tests for it where they make sens
 - Stack: Vitest (configured in the `test` block of `vite.config.ts`, so tests share the app's aliases and plugins) + jsdom + Testing Library (`@testing-library/react`, `@testing-library/user-event`) + jest-dom matchers.
 - Test files are named `*.test.ts` / `*.test.tsx` and live next to the code they test (`Carousel/Carousel.test.tsx`).
 - Vitest globals are off: import `describe`, `it`, `expect`, `vi` from `vitest` explicitly.
-- `src/test/setup.ts` runs before every test file: it registers jest-dom matchers and cleans up the DOM after each test. Shared test helpers go in `src/test/`.
+- `src/test/setup.ts` runs before every test file: it registers jest-dom matchers, cleans up the DOM, resets MSW handlers, clears `localStorage` and resets the Zustand stores (favorites, cart) after each test, and stubs `scrollIntoView` (missing in jsdom). Add new stores to that reset. Shared test helpers go in `src/test/`.
 - To test pages and navigation, use `renderRoute(path)` from `@/test/renderRoute`: it renders the real route table in a memory router and returns `user` (userEvent) and `router`. Pages load lazily, so query them with `findBy…` (the async timeout is raised to 3 s in `setup.ts`, because the first lazy import is slow under a full parallel run; do not add per-test timeouts). Pass custom routes as the second argument to test layouts or error boundaries.
 - Test behavior, not implementation: query by role and accessible name (`getByRole`), simulate input with `userEvent`, avoid checking class names or internal state.
 - Mocks are restored after each test (`restoreMocks`). API calls will be mocked with MSW, not by mocking `fetch` (see Tech stack).
@@ -110,10 +110,10 @@ src/
     cart/
     checkout/
     not-found/
-  features/               # business logic by domain: catalog, lore, cart, checkout
+  features/               # business logic by domain: catalog, lore, favorites, cart, contact, checkout
                           #   (components/, hooks/, api.ts, schemas.ts, store.ts, index.ts)
   shared/                 # domain-agnostic code
-    ui/                   #   Button, Card, Price, Image, Loader, Modal…
+    ui/                   #   Button/ButtonLink, Container, PageContent, PhotoPlaceholder, Loader, icons…
     api/                  #   HTTP client (fetch wrapper)
     lib/                  #   utilities (formatPrice, …)
     config/               #   env and app config
@@ -147,6 +147,7 @@ src/
 | `/lore`                 | `lore`      | Lore guide: list of pantheons           |
 | `/lore/:pantheon`       | `pantheon`  | Gods and heroes of a pantheon           |
 | `/lore/:pantheon/:slug` | `character` | Character: story and myths              |
+| `/favorites`            | `favorites` | Favorites                               |
 | `/cart`                 | `cart`      | Cart                                    |
 | `/checkout`             | `checkout`  | Checkout                                |
 | `*`                     | `not-found` | 404                                     |
@@ -185,7 +186,9 @@ The store and the lore guide link to each other. A figurine page shows a short "
 - Prices: UAH only, formatted with `Intl.NumberFormat('uk-UA', { style: 'currency', currency: 'UAH' })` in one shared helper. Discounts exist: the API returns the current price and, when discounted, the old price. The frontend only displays them; it never calculates prices or discounts.
 - Product variants (size, painted or not, material, …) are planned. Details are not defined yet, so do not hard-code a figurine as having a single price or a single option; leave room for variants in data shapes and UI.
 - Admin panel: a separate application, not part of this repo. Analytics dashboards live there. This storefront only collects the data (for example UTM tags from social-media links) and sends it to the backend.
-- Design: there is no Figma mockup yet. Until there is one, tokens in `_tokens.scss` hold neutral placeholder values that will be replaced.
+- Design: the approved home page mockup and its states spec are a Claude design canvas (private to the user): https://claude.ai/artifact/EoWCWmKJCYmhMX26GyK7RF. Its colors, type and spacing are in `_tokens.scss`. Photos are placeholders (`PhotoPlaceholder`) until the user renders the figurines (Blender).
+- Favorites: a list of figurine ids in a persisted Zustand store (`features/favorites`), no account needed. The header shows the count; `/favorites` is a placeholder page.
+- Contact form (home page): name, email, message, validated with Zod, sent as `POST /contact`. The backend must provide this endpoint; until then MSW mocks it.
 
 ## Tooling
 
@@ -193,8 +196,9 @@ In place:
 
 - Prettier (`.prettierrc.json`: no semicolons, single quotes, trailing commas, print width 100), with `eslint-config-prettier` as the last ESLint config so ESLint does not fight it.
 - Stylelint (`stylelint.config.js`, based on `stylelint-config-standard-scss`). It enforces the style rules automatically:
-  - `scale-unlimited/declaration-strict-value` (`stylelint-declaration-strict-value`): colors, `fill`/`stroke`, font families, font sizes, margins, paddings, gaps, radii, shadows and z-index must use `var(--…)` (no magic values). Allowed keywords: `inherit`, `initial`, `unset`, `currentColor`, `transparent`, `none`, `auto`, `0`.
+  - `scale-unlimited/declaration-strict-value` (`stylelint-declaration-strict-value`): colors, `fill`/`stroke`, font families, font sizes, line heights, letter spacing, margins, paddings, gaps, radii, shadows and z-index must use `var(--…)` (no magic values). Allowed keywords: `inherit`, `initial`, `unset`, `currentColor`, `transparent`, `none`, `auto`, `0`.
   - `unit-disallowed-list: ['rem', 'em']`: `px` only.
+  - `declaration-no-important`: no `!important`.
   - `at-rule-disallowed-list: ['import']`: `@use` / `@forward` only.
   - `selector-class-pattern`: camelCase class names.
   - `csstools/value-no-unknown-custom-properties` (`stylelint-value-no-unknown-custom-properties`): every `var(--…)` must be declared in `src/styles/_tokens.scss`, so a typo fails the lint. The plugin reads that file as plain CSS.
@@ -229,17 +233,34 @@ Planned:
 - Global styles live in `src/styles/`:
   - `_tokens.scss`: design tokens as CSS custom properties on `:root` (colors, typography, spacing, radii, shadows, z-index, layout, motion). Keep it plain CSS: block comments only, no `//` comments and no Sass features, because Stylelint parses it as CSS to check `var(--…)` names.
   - `_mixins.scss`: shared mixins: `from($breakpoint)` for mobile-first media queries (`sm` 480, `md` 768, `lg` 1024, `xl` 1280) and `visually-hidden`. Breakpoint values are SCSS variables here, not CSS custom properties, because `var()` does not work inside media queries. This is the only exception to the tokens-as-CSS-variables rule.
-  - `global.scss`: CSS reset, base typography, visible `:focus-visible` outline and `prefers-reduced-motion` handling. It loads the tokens. `src/main.tsx` imports it; it is the only global stylesheet.
+  - `global.scss`: reset (`html`/`body`, `box-sizing` set on `html` and inherited, margins removed from headings, `p` and `ul`; when a page starts using another element with a browser margin, such as `ol` or `figure`, add it to that reset), base typography and the visible `:focus-visible` outline. It loads the tokens. `src/main.tsx` imports it; it is the only global stylesheet.
 - Component styles never load `_tokens.scss` (tokens are global CSS variables already). To use mixins, start the file with `@use '@/styles/mixins' as *;` and write `@include from(md) { … }`.
 - Load Sass files only with `@use` / `@forward`. Never use `@import`; it is deprecated.
-- No magic values. Colors, spacing, font sizes, fonts, radii and shadows come only from the tokens (`var(--color-accent)`). If a new value is needed, add it to `_tokens.scss` first, then use it. Stylelint checks this (see Tooling).
+- No magic values. Colors, spacing, font sizes, line heights, letter spacing, fonts, radii and shadows come only from the tokens (`var(--color-accent)`). If a new value is needed, add it to `_tokens.scss` first, then use it. Stylelint checks this (see Tooling).
 - Tokens are CSS custom properties, not SCSS variables, so themes can be added later without touching components. Breakpoints are the only SCSS variables (see `_mixins.scss`).
+- Never use `!important`: it breaks later overrides. Raise specificity or fix the cascade instead.
+- Do not repeat the reset in components (`margin: 0` on a `p` or heading). Lists keep their padding and markers globally, so UI lists remove them in their own styles.
 - Units: use `px` only. Do not use `rem` or `em`.
 - No themes for now (no dark/light switching, no per-pantheon accents). Tokens stay CSS custom properties so theming can be added later without rewriting components.
-- Fonts are self-hosted via `@fontsource` packages, not loaded from Google Fonts or other CDNs. Use a single font for now; the user will choose it and add more later. Until then, `--font-family-base` is a system font stack.
+- Fonts are self-hosted via `@fontsource` packages (imported in `main.tsx`), never loaded from Google Fonts or other CDNs. Text fonts must support Cyrillic:
+  - `--font-family-base`: Manrope (400–700) for body text and UI.
+  - `--font-family-display`: Forum for headings (global `h1`–`h6`) and the logo.
+  - Decorative only, never for readable text, always `aria-hidden`: GFS Didot (Greek inscriptions), Noto Sans Runic (runes), Noto Sans Egyptian Hieroglyphs. They carry each pantheon's style; one text font per pantheon was rejected because the stylized options lack Cyrillic.
+- Buttons: only `Button` / `ButtonLink` from `shared/ui/Button`, with `variant` `primary` (filled accent) or `secondary` (outline) and `size` `md` or `lg`. Never give one button its own hover/active styles; if a new look is needed, add a variant or modifier there.
+- Dark sections set `data-surface="dark"`. Global styles switch the focus ring to gold there, and `secondary` buttons switch to their dark look.
+- Interaction states (spec: the "States" artboard of the design canvas):
+  - Hover only through the `hover` mixin (`@media (hover: hover)`), so touch screens do not keep a stuck hover.
+  - Motion (`transform`, `animation`: lifts, zooms, scale, spinners) only inside `@media (prefers-reduced-motion: no-preference)`. There is no global override for reduced motion, so this rule is what keeps it working.
+  - Transitions: `--transition-fast` (200 ms) for UI, `--transition-slow` (300 ms) for decorative elements and photo zoom.
+  - Active: darker color and a 1 px press (`translateY(1px)`).
+  - Header navigation: hover changes only the color; the gold bar on the header's bottom border (as wide as the text) appears on `:active` and on the current page (`aria-current="page"` from `NavLink`). Footer links: hover changes the color, underline only on `:active`.
+  - Primary hover is a more saturated accent (`--color-accent-hover`) with `--shadow-button-hover`; text stays white.
+- Every photo is a link to the material it shows. Cards are clickable as a whole: the title link is stretched over the card with `::after`, and other controls in the card (favorite, add to cart) are separate buttons raised above it with `z-index: var(--z-raised)` (a button inside a link is invalid HTML).
 - For complex interactive components (modals, dropdowns, carousels, tooltips), you may use headless, unstyled libraries such as Radix UI or React Aria, and style them with SCSS Modules.
 
 ## Placeholders
 
 - `public/favicon.svg` is a placeholder icon ("M" on the accent color) until there is a logo.
-- Token values in `_tokens.scss` are neutral placeholders until there is a design.
+- Product photos are `PhotoPlaceholder` blocks until real renders exist.
+- Social links and the contact email (footer, contact section) are placeholders until real accounts exist.
+- Footer links to `/account`, `/account/orders`, `/terms`, `/privacy` and `/license` lead to the 404 page until those pages are built.

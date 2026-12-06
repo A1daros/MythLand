@@ -1,5 +1,17 @@
+import { Benefits } from './components/Benefits'
+import { ContactSection } from './components/ContactSection'
+import { Hero } from './components/Hero'
+import { Pantheons } from './components/Pantheons'
+import { PopularFigurines } from './components/PopularFigurines'
+import { StorySection } from './components/StorySection'
+
 export const HomePage = () => (
-  <section>
-    <h1>Головна</h1>
-  </section>
+  <>
+    <Hero />
+    <Pantheons />
+    <PopularFigurines />
+    <StorySection />
+    <Benefits />
+    <ContactSection />
+  </>
 )

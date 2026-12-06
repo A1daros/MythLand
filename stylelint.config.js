@@ -13,6 +13,9 @@ export default {
     // px only (see CLAUDE.md → Styles).
     'unit-disallowed-list': ['rem', 'em'],
 
+    // !important breaks the cascade: later overrides stop working. Raise specificity instead.
+    'declaration-no-important': true,
+
     // Load Sass files with @use / @forward only.
     'at-rule-disallowed-list': ['import'],
 
@@ -30,6 +33,8 @@ export default {
         'stroke',
         'font-family',
         'font-size',
+        'line-height',
+        'letter-spacing',
         'z-index',
         'box-shadow',
         'border-radius',
