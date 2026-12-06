@@ -6,5 +6,7 @@ export {
   figurineSummarySchema,
   type FigurineList,
   type FigurineSummary,
+  type Availability,
+  type HeightRange,
   type Price,
 } from './schemas'

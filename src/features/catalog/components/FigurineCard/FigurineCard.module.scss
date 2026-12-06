@@ -17,6 +17,7 @@
 }
 
 .media {
+  position: relative;
   height: 300px;
   overflow: hidden;
   border: 1px solid var(--color-border);
@@ -27,10 +28,20 @@
   transition: transform var(--transition-slow);
 }
 
-.pantheon {
-  @include eyebrow;
+.discount {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-on-accent);
+  background-color: var(--color-danger);
+  border-radius: var(--radius-sm);
+}
 
-  color: var(--color-text-subtle);
+.visuallyHidden {
+  @include visually-hidden;
 }
 
 .title {
@@ -50,12 +61,90 @@
   }
 }
 
+// margin-top: auto pins the price and everything below it to the card bottom,
+// so the dividers line up across a row even when a title wraps to two lines.
+.price {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: baseline;
+  padding-bottom: var(--space-3);
+  margin-top: auto;
+  border-bottom: 2px solid var(--color-border);
+}
+
+.amount {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+}
+
+.oldAmount {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-subtle);
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--font-size-sm);
+}
+
+.detail {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: space-between;
+
+  dt {
+    color: var(--color-text-subtle);
+  }
+
+  dd {
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text);
+  }
+}
+
+.availability {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+
+  &::before {
+    width: 8px;
+    height: 8px;
+    content: '';
+    background-color: var(--color-text-subtle);
+    border-radius: var(--radius-full);
+  }
+}
+
+.inStock::before {
+  background-color: var(--color-success);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.cartButton {
+  position: relative;
+  z-index: var(--z-raised);
+  flex: 1;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  font-size: var(--font-size-sm);
+}
+
 .favorite {
-  position: absolute;
-  top: var(--space-3);
-  right: var(--space-3);
+  position: relative;
   z-index: var(--z-raised);
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
   width: 44px;
@@ -74,46 +163,14 @@
     border-color: var(--color-text);
   }
 
-  &:active {
-    transform: scale(0.92);
+  @media (prefers-reduced-motion: no-preference) {
+    &:active {
+      transform: scale(0.92);
+    }
   }
 
   &[aria-pressed='true'] {
     color: var(--color-danger);
     border-color: var(--color-danger-soft);
   }
-}
-
-.footer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  align-items: center;
-  justify-content: space-between;
-  margin-top: auto;
-}
-
-.price {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: baseline;
-}
-
-.amount {
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-bold);
-}
-
-.oldAmount {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-subtle);
-}
-
-.cartButton {
-  position: relative;
-  z-index: var(--z-raised);
-  min-height: 44px;
-  padding: 0 var(--space-4);
-  font-size: var(--font-size-sm);
 }

@@ -74,10 +74,8 @@ describe('HomePage', () => {
 
   it('adds figurines to the cart and shows the count in the header', async () => {
     const { user, router } = await renderHome()
-    const addOdin = await screen.findByRole('button', { name: 'Додати «Одін» у кошик' })
-
-    await user.click(addOdin)
-    await user.click(addOdin)
+    await user.click(await screen.findByRole('button', { name: 'Додати «Одін» у кошик' }))
+    await user.click(screen.getByRole('button', { name: 'Додати «Анубіс» у кошик' }))
 
     expect(getHeaderLink(/^Кошик/)).toHaveAccessibleName('Кошик, 2 шт.')
     expect(router.state.location.pathname).toBe('/')

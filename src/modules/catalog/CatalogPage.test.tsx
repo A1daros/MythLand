@@ -21,7 +21,7 @@ describe('CatalogPage', () => {
     )
     expect(zeus).toHaveTextContent(/від 1\s450\s₴/)
     expect(within(zeus).getByLabelText(/Стара ціна 1\s700\s₴/)).toBeInTheDocument()
-    expect(within(zeus).getByText('Грецький')).toBeInTheDocument()
+    expect(within(zeus).getByText('Греція')).toBeInTheDocument()
 
     const athena = await findCard('Афіна')
     expect(within(athena).queryByLabelText(/Стара ціна/)).not.toBeInTheDocument()
