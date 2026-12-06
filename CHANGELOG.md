@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.0](https://github.com/A1daros/MythLand/compare/v0.3.0...v0.4.0) (2026-12-06)
+
+
+### Features
+
+* add figurine details and cart toggle to figurine card ([#12](https://github.com/A1daros/MythLand/issues/12)) ([2fe2549](https://github.com/A1daros/MythLand/commit/2fe254941f733c31ea83fd7a52f1be42f91b8c46))
+* add home page with layout, contact form, favorites and cart ([#10](https://github.com/A1daros/MythLand/issues/10)) ([5848977](https://github.com/A1daros/MythLand/commit/58489779e9348519e737201f28dc27610233e55c))
+
 ## [0.3.0](https://github.com/A1daros/MythLand/compare/v0.2.0...v0.3.0) (2026-12-05)
 
 
